@@ -117,18 +117,49 @@
 
 @media (max-width: 640px) {
   .card {
-    padding: 22px 20px;
+    margin-top: -16px;
+    padding: 20px 16px;
+    border-radius: 16px;
+  }
+
+  .intro {
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .sectionTitle {
+    margin-top: 18px;
   }
 
   .teamGrid {
+    margin-top: 14px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    justify-items: start;
-    gap: 14px;
+    gap: 12px 10px;
   }
 
   .member {
     flex-direction: row;
     text-align: left;
-    gap: 10px;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .avatar {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    font-size: 10.5px;
+  }
+
+  .memberName {
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .actions {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
   }
 }

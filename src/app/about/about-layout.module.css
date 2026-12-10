@@ -36,14 +36,19 @@
 
 @media (max-width: 640px) {
   .banner {
-    padding: 22px 18px 38px;
+    padding: 20px 18px 34px;
   }
 
   .bannerTitle {
-    font-size: 26px;
+    font-size: 25px;
+  }
+
+  .bannerSubtitle {
+    margin-top: 4px;
+    font-size: 13px;
   }
 
   .contentArea {
-    padding: 0 18px 36px;
+    padding: 0 16px 32px;
   }
 }

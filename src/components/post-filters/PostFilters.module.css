@@ -97,17 +97,17 @@
   width: 14px;
   height: 14px;
   color: currentColor;
-  opacity: 0.7;
+  opacity: 0.75;
   pointer-events: none;
 }
 
 .clearBtn {
-  height: 40px;
-  padding: 0 8px;
+  height: 36px;
+  padding: 0 4px;
   border: none;
   background: transparent;
   color: #4f46e5;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -121,6 +121,10 @@
 }
 
 @media (max-width: 767px) {
+  .wrapper {
+    margin-bottom: 18px;
+  }
+
   .row {
     flex-direction: column;
     align-items: stretch;
@@ -134,18 +138,30 @@
 
   .controls {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 10px;
+  }
+
+  .selectWrap {
+    min-width: 0;
   }
 
   .select {
     width: 100%;
     min-width: 0;
+    padding: 0 28px 0 12px;
+    font-size: 13px;
+  }
+
+  .chevron {
+    right: 9px;
   }
 
   .clearBtn {
     grid-column: 1 / -1;
-    justify-content: flex-end;
-    height: 32px;
+    justify-self: end;
+    height: 28px;
+    padding: 0 2px;
+    font-size: 13px;
   }
 }
