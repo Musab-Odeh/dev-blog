@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Author, Post } from "@/lib/mock-data";
 import { formatPostDate, getInitials } from "@/lib/format";
+import { fetchPostById } from "@/lib/api";
 import styles from "./PostDetail.module.css";
 
 type PostDetailResponse = {
@@ -27,27 +28,17 @@ export function PostDetail({ id }: { id: string }) {
   useEffect(() => {
     const controller = new AbortController();
 
-    async function fetchPost() {
+    async function loadPost() {
       setLoading(true);
       setNotFound(false);
 
       try {
-        const res = await fetch(`/api/posts/${encodeURIComponent(id)}`, {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-
-        if (res.status === 404 || res.status === 400 || !res.ok) {
-          setNotFound(true);
-          setData(null);
-          return;
-        }
-
-        const json: PostDetailResponse = await res.json();
-        setData(json);
+        const result = await fetchPostById(id, controller.signal);
+        setData(result);
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setNotFound(true);
+          setData(null);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -56,7 +47,7 @@ export function PostDetail({ id }: { id: string }) {
       }
     }
 
-    fetchPost();
+    loadPost();
     return () => controller.abort();
   }, [id]);
 

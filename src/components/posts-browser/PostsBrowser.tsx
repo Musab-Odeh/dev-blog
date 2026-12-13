@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Author, Category, Post } from "@/lib/mock-data";
+import { fetchAuthors, fetchCategories, fetchPosts } from "@/lib/api";
 import { PostCard } from "@/components/post-card/PostCard";
 import { PostFilters } from "@/components/post-filters/PostFilters";
 import { Pagination } from "@/components/pagination/Pagination";
+import { CreatePostModal } from "@/components/create-post-modal/CreatePostModal";
 import styles from "./PostsBrowser.module.css";
 
-type PostsApiResponse = {
+type PostsState = {
   posts: Post[];
   total: number;
   page: number;
@@ -21,7 +23,10 @@ type PostsBrowserProps = {
   authors: Author[];
 };
 
-export function PostsBrowser({ categories, authors }: PostsBrowserProps) {
+export function PostsBrowser({
+  categories: initialCategories,
+  authors: initialAuthors,
+}: PostsBrowserProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -32,7 +37,12 @@ export function PostsBrowser({ categories, authors }: PostsBrowserProps) {
   const rawPage = Number(searchParams.get("page") ?? "1");
   const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
 
-  const [data, setData] = useState<PostsApiResponse>({
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [authors, setAuthors] = useState<Author[]>(initialAuthors);
+  const [refreshKey, setRefreshKey] = useState<number>(0);
+  const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
+
+  const [data, setData] = useState<PostsState>({
     posts: [],
     total: 0,
     page,
@@ -43,6 +53,28 @@ export function PostsBrowser({ categories, authors }: PostsBrowserProps) {
   const [error, setError] = useState<string | null>(null);
 
   const authorMap = new Map<number, Author>(authors.map((a) => [a.id, a]));
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadMeta() {
+      try {
+        const [apiCategories, apiAuthors] = await Promise.all([
+          fetchCategories(controller.signal),
+          fetchAuthors(controller.signal),
+        ]);
+        if (apiCategories.length > 0) setCategories(apiCategories);
+        if (apiAuthors.length > 0) setAuthors(apiAuthors);
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          // Keep initial fallback values if backend metadata request fails
+        }
+      }
+    }
+
+    loadMeta();
+    return () => controller.abort();
+  }, []);
 
   function updateUrlParams(updates: {
     q?: string;
@@ -95,27 +127,19 @@ export function PostsBrowser({ categories, authors }: PostsBrowserProps) {
       setLoading(true);
       setError(null);
 
-      const apiParams = new URLSearchParams();
-      if (q.trim()) apiParams.set("q", q.trim());
-      if (category && category !== "all") apiParams.set("category", category);
-      if (author && author !== "all") apiParams.set("author", author);
-      apiParams.set("page", String(page));
-
       try {
-        const res = await fetch(`/api/posts?${apiParams.toString()}`, {
+        const result = await fetchPosts({
+          q,
+          category,
+          author,
+          page,
+          pageSize: 6,
           signal: controller.signal,
-          cache: "no-store",
         });
-
-        if (!res.ok) {
-          throw new Error("Failed to fetch posts");
-        }
-
-        const json: PostsApiResponse = await res.json();
-        setData(json);
+        setData(result);
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
-          setError("Could not load posts right now.");
+          setError("Could not load posts from the backend.");
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -126,10 +150,20 @@ export function PostsBrowser({ categories, authors }: PostsBrowserProps) {
 
     loadPosts();
     return () => controller.abort();
-  }, [q, category, author, page]);
+  }, [q, category, author, page, refreshKey]);
 
   return (
     <div>
+      <div className={styles.toolbar}>
+        <button
+          type="button"
+          onClick={() => setIsCreateOpen(true)}
+          className={styles.createBtn}
+        >
+          + Create post
+        </button>
+      </div>
+
       <PostFilters
         q={q}
         category={category}
@@ -179,6 +213,17 @@ export function PostsBrowser({ categories, authors }: PostsBrowserProps) {
         total={data.total}
         pageSize={data.pageSize}
         onPageChange={(nextPage) => updateUrlParams({ page: nextPage })}
+      />
+
+      <CreatePostModal
+        isOpen={isCreateOpen}
+        categories={categories}
+        authors={authors}
+        onClose={() => setIsCreateOpen(false)}
+        onCreated={() => {
+          updateUrlParams({ page: 1 });
+          setRefreshKey((k) => k + 1);
+        }}
       />
     </div>
   );
