@@ -1,6 +1,5 @@
 import { Suspense } from "react";
-import { authors, categories } from "@/lib/mock-data";
-import { PostsBrowser } from "@/components/posts-browser/PostsBrowser";
+import { PostsBrowser } from "@/app/posts/_components/PostsBrowser";
 import styles from "./posts-page.module.css";
 
 export default function PostsPage() {
@@ -11,7 +10,7 @@ export default function PostsPage() {
       <Suspense
         fallback={<div className={styles.fallback}>Loading posts...</div>}
       >
-        <PostsBrowser categories={categories} authors={authors} />
+        <PostsBrowser />
       </Suspense>
     </section>
   );

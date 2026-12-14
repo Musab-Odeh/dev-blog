@@ -1,6 +1,6 @@
 "use client";
 
-import { Author, Category } from "@/lib/mock-data";
+import { Author, Category } from "@/types/blog";
 import styles from "./PostFilters.module.css";
 
 type PostFiltersProps = {
@@ -9,6 +9,10 @@ type PostFiltersProps = {
   author: string;
   categories: Category[];
   authors: Author[];
+  loadingCategories: boolean;
+  loadingAuthors: boolean;
+  onCategoryOpen: () => void;
+  onAuthorOpen: () => void;
   onSearchChange: (value: string) => void;
   onCategoryChange: (value: string) => void;
   onAuthorChange: (value: string) => void;
@@ -21,6 +25,10 @@ export function PostFilters({
   author,
   categories,
   authors,
+  loadingCategories,
+  loadingAuthors,
+  onCategoryOpen,
+  onAuthorOpen,
   onSearchChange,
   onCategoryChange,
   onAuthorChange,
@@ -52,8 +60,8 @@ export function PostFilters({
             type="search"
             value={q}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search posts by title..."
-            aria-label="Search posts by title"
+            placeholder="Search posts..."
+            aria-label="Search posts"
             className={styles.searchInput}
           />
         </div>
@@ -63,12 +71,16 @@ export function PostFilters({
             <select
               aria-label="Filter by category"
               value={isCategorySelected ? category : "all"}
+              onPointerDown={onCategoryOpen}
+              onFocus={onCategoryOpen}
               onChange={(e) => onCategoryChange(e.target.value)}
               className={`${styles.select} ${
                 isCategorySelected ? styles.selectActive : ""
               }`}
             >
-              <option value="all">All categories</option>
+              <option value="all">
+                {loadingCategories ? "Loading categories..." : "All categories"}
+              </option>
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
@@ -95,12 +107,16 @@ export function PostFilters({
             <select
               aria-label="Filter by author"
               value={isAuthorSelected ? author : "all"}
+              onPointerDown={onAuthorOpen}
+              onFocus={onAuthorOpen}
               onChange={(e) => onAuthorChange(e.target.value)}
               className={`${styles.select} ${
                 isAuthorSelected ? styles.selectActive : ""
               }`}
             >
-              <option value="all">All authors</option>
+              <option value="all">
+                {loadingAuthors ? "Loading authors..." : "All authors"}
+              </option>
               {authors.map((auth) => (
                 <option key={auth.id} value={String(auth.id)}>
                   {auth.name}

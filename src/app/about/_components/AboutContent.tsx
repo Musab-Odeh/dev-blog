@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Author } from "@/lib/mock-data";
+import { Author } from "@/types/blog";
 import { getInitials } from "@/lib/format";
 import styles from "./AboutContent.module.css";
 
 const AboutExtraDetails = dynamic(
-  () => import("@/components/about-content/AboutExtraDetails"),
+  () => import("@/app/about/_components/AboutExtraDetails"),
   { ssr: false }
 );
 

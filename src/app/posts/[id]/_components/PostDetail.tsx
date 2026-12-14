@@ -3,15 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Author, Post } from "@/lib/mock-data";
+import { Post } from "@/types/blog";
 import { formatPostDate, getInitials } from "@/lib/format";
 import { fetchPostById } from "@/lib/api";
 import styles from "./PostDetail.module.css";
-
-type PostDetailResponse = {
-  post: Post;
-  author: Author | null;
-};
 
 const AVATAR_CLASSES = [
   styles.avatar0,
@@ -21,7 +16,7 @@ const AVATAR_CLASSES = [
 ];
 
 export function PostDetail({ id }: { id: string }) {
-  const [data, setData] = useState<PostDetailResponse | null>(null);
+  const [post, setPost] = useState<Post | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [notFound, setNotFound] = useState<boolean>(false);
 
@@ -34,11 +29,11 @@ export function PostDetail({ id }: { id: string }) {
 
       try {
         const result = await fetchPostById(id, controller.signal);
-        setData(result);
+        setPost(result);
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setNotFound(true);
-          setData(null);
+          setPost(null);
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -62,7 +57,7 @@ export function PostDetail({ id }: { id: string }) {
     );
   }
 
-  if (notFound || !data?.post) {
+  if (notFound || !post) {
     return (
       <div className={styles.container}>
         <Link href="/posts" className={styles.backLink}>
@@ -80,11 +75,12 @@ export function PostDetail({ id }: { id: string }) {
     );
   }
 
-  const { post, author } = data;
-  const authorName = author?.name ?? "Unknown Author";
+  const authorName = post.author?.name ?? "Unknown Author";
   const initials = getInitials(authorName);
   const avatarClass =
-    AVATAR_CLASSES[(post.authorId - 1 + AVATAR_CLASSES.length) % AVATAR_CLASSES.length];
+    AVATAR_CLASSES[
+      (post.authorId - 1 + AVATAR_CLASSES.length) % AVATAR_CLASSES.length
+    ];
 
   return (
     <article className={styles.container}>

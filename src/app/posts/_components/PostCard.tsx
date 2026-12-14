@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Author, Post } from "@/lib/mock-data";
+import { Post } from "@/types/blog";
 import { formatPostDate, getInitials } from "@/lib/format";
 import styles from "./PostCard.module.css";
 
@@ -13,14 +13,15 @@ const AVATAR_CLASSES = [
 
 type PostCardProps = {
   post: Post;
-  author?: Author;
 };
 
-export function PostCard({ post, author }: PostCardProps) {
-  const authorName = author?.name ?? "Unknown Author";
+export function PostCard({ post }: PostCardProps) {
+  const authorName = post.author?.name ?? "Unknown Author";
   const initials = getInitials(authorName);
   const avatarClass =
-    AVATAR_CLASSES[(post.authorId - 1 + AVATAR_CLASSES.length) % AVATAR_CLASSES.length];
+    AVATAR_CLASSES[
+      (post.authorId - 1 + AVATAR_CLASSES.length) % AVATAR_CLASSES.length
+    ];
 
   return (
     <Link href={`/posts/${post.id}`} className={styles.card}>

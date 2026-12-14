@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { Author, Category, Post } from "@/lib/mock-data";
+import { Author, Category, Post } from "@/types/blog";
 import { createPost } from "@/lib/api";
 import styles from "./CreatePostModal.module.css";
 
@@ -20,12 +20,9 @@ export function CreatePostModal({
   onClose,
   onCreated,
 }: CreatePostModalProps) {
-  const defaultCategory = categories[0] ?? "React";
-  const defaultAuthorId = authors[0]?.id ?? 1;
-
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<Category>(defaultCategory);
-  const [authorId, setAuthorId] = useState<number>(defaultAuthorId);
+  const [category, setCategory] = useState<Category | "">("");
+  const [authorId, setAuthorId] = useState<number | null>(null);
   const [coverImage, setCoverImage] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -33,32 +30,28 @@ export function CreatePostModal({
 
   if (!isOpen) return null;
 
+  const selectedCategory: Category = category || categories[0] || "React";
+  const selectedAuthorId: number = authorId ?? authors[0]?.id ?? 1;
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-
-    if (title.trim().length < 3) {
-      setError("Title must be at least 3 characters long.");
-      return;
-    }
-    if (body.trim().length === 0) {
-      setError("Post body cannot be empty.");
-      return;
-    }
-
     setSubmitting(true);
+
     try {
       const created = await createPost({
         title,
         body,
-        category,
-        author_id: authorId,
-        cover_image: coverImage,
+        category: selectedCategory,
+        author_id: selectedAuthorId,
+        cover_image: coverImage || null,
       });
 
       setTitle("");
       setBody("");
       setCoverImage("");
+      setCategory("");
+      setAuthorId(null);
       onCreated(created);
       onClose();
     } catch (err) {
@@ -117,7 +110,7 @@ export function CreatePostModal({
               </label>
               <select
                 id="post-category"
-                value={category}
+                value={selectedCategory}
                 onChange={(e) => setCategory(e.target.value as Category)}
                 className={styles.select}
               >
@@ -135,7 +128,7 @@ export function CreatePostModal({
               </label>
               <select
                 id="post-author"
-                value={String(authorId)}
+                value={String(selectedAuthorId)}
                 onChange={(e) => setAuthorId(Number(e.target.value))}
                 className={styles.select}
               >

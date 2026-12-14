@@ -1,32 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Author, Category, Post } from "@/lib/mock-data";
+import { Author, Category, PostsListResult } from "@/types/blog";
 import { fetchAuthors, fetchCategories, fetchPosts } from "@/lib/api";
-import { PostCard } from "@/components/post-card/PostCard";
-import { PostFilters } from "@/components/post-filters/PostFilters";
+import { PostCard } from "@/app/posts/_components/PostCard";
+import { PostFilters } from "@/app/posts/_components/PostFilters";
 import { Pagination } from "@/components/pagination/Pagination";
-import { CreatePostModal } from "@/components/create-post-modal/CreatePostModal";
+import { CreatePostModal } from "@/app/posts/_components/CreatePostModal";
 import styles from "./PostsBrowser.module.css";
 
-type PostsState = {
-  posts: Post[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-};
-
-type PostsBrowserProps = {
-  categories: Category[];
-  authors: Author[];
-};
-
-export function PostsBrowser({
-  categories: initialCategories,
-  authors: initialAuthors,
-}: PostsBrowserProps) {
+export function PostsBrowser() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -37,12 +21,18 @@ export function PostsBrowser({
   const rawPage = Number(searchParams.get("page") ?? "1");
   const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
 
-  const [categories, setCategories] = useState<Category[]>(initialCategories);
-  const [authors, setAuthors] = useState<Author[]>(initialAuthors);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [authors, setAuthors] = useState<Author[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(false);
+  const [loadingAuthors, setLoadingAuthors] = useState(false);
+
+  const categoriesFetchedRef = useRef(false);
+  const authorsFetchedRef = useRef(false);
+
   const [refreshKey, setRefreshKey] = useState<number>(0);
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
 
-  const [data, setData] = useState<PostsState>({
+  const [data, setData] = useState<PostsListResult>({
     posts: [],
     total: 0,
     page,
@@ -52,29 +42,50 @@ export function PostsBrowser({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const authorMap = new Map<number, Author>(authors.map((a) => [a.id, a]));
+  const ensureCategoriesLoaded = useCallback(async () => {
+    if (categoriesFetchedRef.current) return;
+    categoriesFetchedRef.current = true;
+    setLoadingCategories(true);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadMeta() {
-      try {
-        const [apiCategories, apiAuthors] = await Promise.all([
-          fetchCategories(controller.signal),
-          fetchAuthors(controller.signal),
-        ]);
-        if (apiCategories.length > 0) setCategories(apiCategories);
-        if (apiAuthors.length > 0) setAuthors(apiAuthors);
-      } catch (err) {
-        if ((err as Error).name !== "AbortError") {
-          // Keep initial fallback values if backend metadata request fails
-        }
-      }
+    try {
+      const apiCategories = await fetchCategories();
+      setCategories(apiCategories);
+    } catch (err) {
+      categoriesFetchedRef.current = false; // Allow retry if request failed
+      console.error("Failed to load categories", err);
+    } finally {
+      setLoadingCategories(false);
     }
-
-    loadMeta();
-    return () => controller.abort();
   }, []);
+
+  const ensureAuthorsLoaded = useCallback(async () => {
+    if (authorsFetchedRef.current) return;
+    authorsFetchedRef.current = true;
+    setLoadingAuthors(true);
+
+    try {
+      const apiAuthors = await fetchAuthors();
+      setAuthors(apiAuthors);
+    } catch (err) {
+      authorsFetchedRef.current = false; // Allow retry if request failed
+      console.error("Failed to load authors", err);
+    } finally {
+      setLoadingAuthors(false);
+    }
+  }, []);
+
+  // If the user lands directly on a filtered URL (e.g. /posts?category=React),
+  // load the matching dropdown options so the active label renders properly.
+  useEffect(() => {
+    if (category !== "all") ensureCategoriesLoaded();
+    if (author !== "all") ensureAuthorsLoaded();
+  }, [category, author, ensureCategoriesLoaded, ensureAuthorsLoaded]);
+
+  function handleOpenCreateModal() {
+    ensureCategoriesLoaded();
+    ensureAuthorsLoaded();
+    setIsCreateOpen(true);
+  }
 
   function updateUrlParams(updates: {
     q?: string;
@@ -157,7 +168,7 @@ export function PostsBrowser({
       <div className={styles.toolbar}>
         <button
           type="button"
-          onClick={() => setIsCreateOpen(true)}
+          onClick={handleOpenCreateModal}
           className={styles.createBtn}
         >
           + Create post
@@ -170,8 +181,14 @@ export function PostsBrowser({
         author={author}
         categories={categories}
         authors={authors}
+        loadingCategories={loadingCategories}
+        loadingAuthors={loadingAuthors}
+        onCategoryOpen={ensureCategoriesLoaded}
+        onAuthorOpen={ensureAuthorsLoaded}
         onSearchChange={(value) => updateUrlParams({ q: value, page: 1 })}
-        onCategoryChange={(value) => updateUrlParams({ category: value, page: 1 })}
+        onCategoryChange={(value) =>
+          updateUrlParams({ category: value, page: 1 })
+        }
         onAuthorChange={(value) => updateUrlParams({ author: value, page: 1 })}
         onClearAll={() => router.replace(pathname, { scroll: false })}
       />
@@ -184,7 +201,9 @@ export function PostsBrowser({
             <div key={idx} className={styles.skeletonCard}>
               <div className={styles.skeletonMedia} />
               <div className={styles.skeletonLine} />
-              <div className={`${styles.skeletonLine} ${styles.skeletonShort}`} />
+              <div
+                className={`${styles.skeletonLine} ${styles.skeletonShort}`}
+              />
             </div>
           ))}
         </div>
@@ -198,11 +217,7 @@ export function PostsBrowser({
       ) : (
         <div className={styles.grid}>
           {data.posts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              author={authorMap.get(post.authorId)}
-            />
+            <PostCard key={post.id} post={post} />
           ))}
         </div>
       )}
