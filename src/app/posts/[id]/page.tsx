@@ -1,4 +1,4 @@
-import { PostDetail } from "@/components/post-detail/PostDetail";
+import { PostDetail } from "@/app/posts/[id]/_components/PostDetail";
 
 type PostDetailPageProps = {
   params: Promise<{ id: string }>;
