@@ -18,7 +18,12 @@ const AVATAR_CLASSES = [
   styles.avatar3,
 ];
 
-export function AboutContent({ authors }: { authors: Author[] }) {
+type AboutContentProps = {
+  authors: Author[];
+  categoriesCount: number;
+};
+
+export function AboutContent({ authors, categoriesCount }: AboutContentProps) {
   const [showDetails, setShowDetails] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
 
@@ -55,7 +60,10 @@ export function AboutContent({ authors }: { authors: Author[] }) {
 
       {hasOpened && (
         <div className={showDetails ? styles.detailsSlot : styles.hidden}>
-          <AboutExtraDetails />
+          <AboutExtraDetails
+            authors={authors}
+            categoriesCount={categoriesCount}
+          />
         </div>
       )}
 

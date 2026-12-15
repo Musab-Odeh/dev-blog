@@ -1,13 +1,26 @@
-import { authors, categories, posts } from "@/lib/mock-data";
+import type { Author } from "@/types/blog";
 import styles from "./AboutExtraDetails.module.css";
 
 const FOUNDED_YEAR = "2024";
 
-export default function AboutExtraDetails() {
+type AboutExtraDetailsProps = {
+  authors: Author[];
+  categoriesCount: number;
+};
+
+export default function AboutExtraDetails({
+  authors,
+  categoriesCount,
+}: AboutExtraDetailsProps) {
+  const totalPosts = authors.reduce(
+    (sum, author) => sum + author.post_count,
+    0
+  );
+
   const stats = [
-    { value: String(posts.length), label: "posts published" },
+    { value: String(totalPosts), label: "posts published" },
     { value: String(authors.length), label: "authors" },
-    { value: String(categories.length), label: "topics" },
+    { value: String(categoriesCount), label: "topics" },
     { value: FOUNDED_YEAR, label: "founded" },
   ];
 
@@ -20,6 +33,16 @@ export default function AboutExtraDetails() {
           <div key={stat.label} className={styles.statCard}>
             <div className={styles.statValue}>{stat.value}</div>
             <div className={styles.statLabel}>{stat.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <h3 className={styles.heading}>Posts per author</h3>
+      <div className={styles.statsGrid}>
+        {authors.map((author) => (
+          <div key={author.id} className={styles.statCard}>
+            <div className={styles.statValue}>{author.post_count}</div>
+            <div className={styles.statLabel}>{author.name}</div>
           </div>
         ))}
       </div>

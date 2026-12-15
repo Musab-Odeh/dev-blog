@@ -1,9 +1,15 @@
-import { fetchAuthors } from "@/lib/api";
+import { fetchAuthors, fetchCategories } from "@/lib/api";
 import { AboutContent } from "@/app/about/_components/AboutContent";
 
-export const dynamic = "force-dynamic";
+// export const dynamic = "force-dynamic";
 
 export default async function AboutPage() {
-  const authors = await fetchAuthors();
-  return <AboutContent authors={authors} />;
+  const [authors, categories] = await Promise.all([
+    fetchAuthors(),
+    fetchCategories(),
+  ]);
+
+  return (
+    <AboutContent authors={authors} categoriesCount={categories.length} />
+  );
 }
