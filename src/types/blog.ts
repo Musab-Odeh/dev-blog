@@ -5,19 +5,18 @@ export type Author = {
   post_count: number;
 };
 
-export type Category =
-  | "CSS"
-  | "React"
-  | "Testing"
-  | "TypeScript"
-  | "Performance"
-  | "Career";
+export type Category = {
+  id: number;
+  name: string;
+  post_count: number;
+};
 
 export type Post = {
   id: number;
   title: string;
   body: string;
-  category: Category;
+  categoryId: number;
+  category: Category | null;
   coverImage: string;
   authorId: number;
   author: Author | null;
@@ -35,7 +34,7 @@ export type PostsListResult = {
 export type CreatePostInput = {
   title: string;
   body: string;
-  category: Category;
+  category_id: number;
   author_id: number;
   cover_image?: string | null;
 };

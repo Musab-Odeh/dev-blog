@@ -13,7 +13,8 @@ type ApiPost = {
   id: number;
   title: string;
   body: string;
-  category: Category;
+  category_id: number;
+  category: Category | null;
   author_id: number;
   author: Author | null;
   cover_image: string;
@@ -33,6 +34,7 @@ function mapApiPost(item: ApiPost): Post {
     id: item.id,
     title: item.title,
     body: item.body,
+    categoryId: item.category_id,
     category: item.category,
     authorId: item.author_id,
     author: item.author,
@@ -52,8 +54,12 @@ export async function fetchPosts(params: {
   const search = new URLSearchParams();
 
   if (params.q) search.set("q", params.q);
-  if (params.category) search.set("category", params.category);
-  if (params.author) search.set("author_id", params.author);
+  if (params.category && params.category !== "all") {
+    search.set("category_id", params.category);
+  }
+  if (params.author && params.author !== "all") {
+    search.set("author_id", params.author);
+  }
   if (params.page) search.set("page", String(params.page));
   if (params.pageSize) search.set("page_size", String(params.pageSize));
 

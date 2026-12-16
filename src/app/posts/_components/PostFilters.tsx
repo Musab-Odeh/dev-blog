@@ -82,8 +82,8 @@ export function PostFilters({
                 {loadingCategories ? "Loading categories..." : "All categories"}
               </option>
               {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
+                <option key={cat.id} value={String(cat.id)}>
+                  {cat.name}
                 </option>
               ))}
             </select>

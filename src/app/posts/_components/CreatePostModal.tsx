@@ -21,7 +21,7 @@ export function CreatePostModal({
   onCreated,
 }: CreatePostModalProps) {
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<Category | "">("");
+  const [categoryId, setCategoryId] = useState<number | null>(null);
   const [authorId, setAuthorId] = useState<number | null>(null);
   const [coverImage, setCoverImage] = useState("");
   const [body, setBody] = useState("");
@@ -30,7 +30,7 @@ export function CreatePostModal({
 
   if (!isOpen) return null;
 
-  const selectedCategory: Category = category || categories[0] || "React";
+  const selectedCategoryId: number = categoryId ?? categories[0]?.id ?? 1;
   const selectedAuthorId: number = authorId ?? authors[0]?.id ?? 1;
 
   async function handleSubmit(e: FormEvent) {
@@ -42,7 +42,7 @@ export function CreatePostModal({
       const created = await createPost({
         title,
         body,
-        category: selectedCategory,
+        category_id: selectedCategoryId,
         author_id: selectedAuthorId,
         cover_image: coverImage || null,
       });
@@ -50,7 +50,7 @@ export function CreatePostModal({
       setTitle("");
       setBody("");
       setCoverImage("");
-      setCategory("");
+      setCategoryId(null);
       setAuthorId(null);
       onCreated(created);
       onClose();
@@ -110,13 +110,13 @@ export function CreatePostModal({
               </label>
               <select
                 id="post-category"
-                value={selectedCategory}
-                onChange={(e) => setCategory(e.target.value as Category)}
+                value={String(selectedCategoryId)}
+                onChange={(e) => setCategoryId(Number(e.target.value))}
                 className={styles.select}
               >
                 {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
+                  <option key={cat.id} value={String(cat.id)}>
+                    {cat.name}
                   </option>
                 ))}
               </select>

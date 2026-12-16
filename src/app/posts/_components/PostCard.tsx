@@ -17,6 +17,7 @@ type PostCardProps = {
 
 export function PostCard({ post }: PostCardProps) {
   const authorName = post.author?.name ?? "Unknown Author";
+  const categoryName = post.category?.name ?? "Uncategorized";
   const initials = getInitials(authorName);
   const avatarClass =
     AVATAR_CLASSES[
@@ -37,7 +38,7 @@ export function PostCard({ post }: PostCardProps) {
 
       <div className={styles.body}>
         <div>
-          <span className={styles.badge}>{post.category}</span>
+          <span className={styles.badge}>{categoryName}</span>
         </div>
 
         <h2 className={styles.title}>{post.title}</h2>

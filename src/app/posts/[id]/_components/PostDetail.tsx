@@ -76,6 +76,7 @@ export function PostDetail({ id }: { id: string }) {
   }
 
   const authorName = post.author?.name ?? "Unknown Author";
+  const categoryName = post.category?.name ?? "Uncategorized";
   const initials = getInitials(authorName);
   const avatarClass =
     AVATAR_CLASSES[
@@ -101,7 +102,7 @@ export function PostDetail({ id }: { id: string }) {
       </div>
 
       <div className={styles.badgeWrap}>
-        <span className={styles.badge}>{post.category}</span>
+        <span className={styles.badge}>{categoryName}</span>
       </div>
 
       <h1 className={styles.title}>{post.title}</h1>
