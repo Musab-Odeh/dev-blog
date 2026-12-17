@@ -1,14 +1,13 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { Author, Category, Post } from "@/types/blog";
+import { Category, Post } from "@/types/blog";
 import { createPost } from "@/lib/api";
 import styles from "./CreatePostModal.module.css";
 
 type CreatePostModalProps = {
   isOpen: boolean;
   categories: Category[];
-  authors: Author[];
   onClose: () => void;
   onCreated: (post: Post) => void;
 };
@@ -16,13 +15,11 @@ type CreatePostModalProps = {
 export function CreatePostModal({
   isOpen,
   categories,
-  authors,
   onClose,
   onCreated,
 }: CreatePostModalProps) {
   const [title, setTitle] = useState("");
   const [categoryId, setCategoryId] = useState<number | null>(null);
-  const [authorId, setAuthorId] = useState<number | null>(null);
   const [coverImage, setCoverImage] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -30,11 +27,15 @@ export function CreatePostModal({
 
   if (!isOpen) return null;
 
-  const selectedCategoryId: number = categoryId ?? categories[0]?.id ?? 1;
-  const selectedAuthorId: number = authorId ?? authors[0]?.id ?? 1;
+  const selectedCategoryId = categoryId ?? categories[0]?.id ?? null;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (selectedCategoryId === null) {
+      setError("Please wait for categories to finish loading.");
+      return;
+    }
+
     setError(null);
     setSubmitting(true);
 
@@ -43,7 +44,6 @@ export function CreatePostModal({
         title,
         body,
         category_id: selectedCategoryId,
-        author_id: selectedAuthorId,
         cover_image: coverImage || null,
       });
 
@@ -51,7 +51,6 @@ export function CreatePostModal({
       setBody("");
       setCoverImage("");
       setCategoryId(null);
-      setAuthorId(null);
       onCreated(created);
       onClose();
     } catch (err) {
@@ -103,42 +102,22 @@ export function CreatePostModal({
             />
           </div>
 
-          <div className={styles.twoCol}>
-            <div className={styles.field}>
-              <label htmlFor="post-category" className={styles.label}>
-                Category
-              </label>
-              <select
-                id="post-category"
-                value={String(selectedCategoryId)}
-                onChange={(e) => setCategoryId(Number(e.target.value))}
-                className={styles.select}
-              >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={String(cat.id)}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className={styles.field}>
-              <label htmlFor="post-author" className={styles.label}>
-                Author
-              </label>
-              <select
-                id="post-author"
-                value={String(selectedAuthorId)}
-                onChange={(e) => setAuthorId(Number(e.target.value))}
-                className={styles.select}
-              >
-                {authors.map((auth) => (
-                  <option key={auth.id} value={String(auth.id)}>
-                    {auth.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className={styles.field}>
+            <label htmlFor="post-category" className={styles.label}>
+              Category
+            </label>
+            <select
+              id="post-category"
+              value={selectedCategoryId !== null ? String(selectedCategoryId) : ""}
+              onChange={(e) => setCategoryId(Number(e.target.value))}
+              className={styles.select}
+            >
+              {categories.map((cat) => (
+                <option key={cat.id} value={String(cat.id)}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className={styles.field}>
@@ -179,7 +158,7 @@ export function CreatePostModal({
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || selectedCategoryId === null}
               className={styles.submitBtn}
             >
               {submitting ? "Publishing..." : "Publish post"}
