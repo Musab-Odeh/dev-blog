@@ -10,7 +10,7 @@ import { Pagination } from "@/components/pagination/Pagination";
 import { CreatePostModal } from "@/app/posts/_components/CreatePostModal";
 import styles from "./PostsBrowser.module.css";
 
-export function PostsBrowser() {
+export function PostsBrowser({ canCreate }: { canCreate: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -51,7 +51,7 @@ export function PostsBrowser() {
       const apiCategories = await fetchCategories();
       setCategories(apiCategories);
     } catch (err) {
-      categoriesFetchedRef.current = false; // Allow retry if request failed
+      categoriesFetchedRef.current = false;
       console.error("Failed to load categories", err);
     } finally {
       setLoadingCategories(false);
@@ -67,15 +67,13 @@ export function PostsBrowser() {
       const apiAuthors = await fetchAuthors();
       setAuthors(apiAuthors);
     } catch (err) {
-      authorsFetchedRef.current = false; // Allow retry if request failed
+      authorsFetchedRef.current = false;
       console.error("Failed to load authors", err);
     } finally {
       setLoadingAuthors(false);
     }
   }, []);
 
-  // If the user lands directly on a filtered URL (e.g. /posts?category=React),
-  // load the matching dropdown options so the active label renders properly.
   useEffect(() => {
     if (category !== "all") ensureCategoriesLoaded();
     if (author !== "all") ensureAuthorsLoaded();
@@ -83,7 +81,6 @@ export function PostsBrowser() {
 
   function handleOpenCreateModal() {
     ensureCategoriesLoaded();
-    ensureAuthorsLoaded();
     setIsCreateOpen(true);
   }
 
@@ -149,6 +146,15 @@ export function PostsBrowser() {
         });
         setData(result);
       } catch (err) {
+        const status = (err as Error & { status?: number }).status;
+        if (status === 401) {
+          window.location.assign("/login");
+          return;
+        }
+        if (status === 403) {
+          window.location.assign("/status");
+          return;
+        }
         if ((err as Error).name !== "AbortError") {
           setError("Could not load posts from the backend.");
         }
@@ -165,15 +171,17 @@ export function PostsBrowser() {
 
   return (
     <div>
-      <div className={styles.toolbar}>
-        <button
-          type="button"
-          onClick={handleOpenCreateModal}
-          className={styles.createBtn}
-        >
-          + Create post
-        </button>
-      </div>
+      {canCreate && (
+        <div className={styles.toolbar}>
+          <button
+            type="button"
+            onClick={handleOpenCreateModal}
+            className={styles.createBtn}
+          >
+            + Create post
+          </button>
+        </div>
+      )}
 
       <PostFilters
         q={q}
@@ -230,16 +238,17 @@ export function PostsBrowser() {
         onPageChange={(nextPage) => updateUrlParams({ page: nextPage })}
       />
 
-      <CreatePostModal
-        isOpen={isCreateOpen}
-        categories={categories}
-        authors={authors}
-        onClose={() => setIsCreateOpen(false)}
-        onCreated={() => {
-          updateUrlParams({ page: 1 });
-          setRefreshKey((k) => k + 1);
-        }}
-      />
+      {canCreate && (
+        <CreatePostModal
+          isOpen={isCreateOpen}
+          categories={categories}
+          onClose={() => setIsCreateOpen(false)}
+          onCreated={() => {
+            updateUrlParams({ page: 1 });
+            setRefreshKey((k) => k + 1);
+          }}
+        />
+      )}
     </div>
   );
 }

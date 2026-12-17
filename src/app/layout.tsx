@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { getCurrentUser } from "@/lib/auth";
 import { Navbar } from "@/components/navbar/Navbar";
 import { Footer } from "@/components/footer/Footer";
 import "./globals.css";
@@ -8,6 +10,11 @@ export const metadata: Metadata = {
   description: "Written by developers, for developers.",
 };
 
+async function NavbarLoader() {
+  const user = await getCurrentUser();
+  return <Navbar user={user} />;
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -16,7 +23,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <Navbar />
+        <Suspense fallback={<Navbar user={null} />}>
+          <NavbarLoader />
+        </Suspense>
         <main className="appMain">{children}</main>
         <Footer />
       </body>

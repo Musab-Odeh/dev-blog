@@ -31,6 +31,15 @@ export function PostDetail({ id }: { id: string }) {
         const result = await fetchPostById(id, controller.signal);
         setPost(result);
       } catch (err) {
+        const status = (err as Error & { status?: number }).status;
+        if (status === 401) {
+          window.location.assign("/login");
+          return;
+        }
+        if (status === 403) {
+          window.location.assign("/status");
+          return;
+        }
         if ((err as Error).name !== "AbortError") {
           setNotFound(true);
           setPost(null);

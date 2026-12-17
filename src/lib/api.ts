@@ -1,35 +1,22 @@
 import {
+  ApiPost,
+  ApiPostsPage,
   Author,
   Category,
   CreatePostInput,
+  LoginInput,
   Post,
   PostsListResult,
+  RegisterInput,
+  UpdatePostInput,
+  User,
+  UserRole,
+  UserStatus,
 } from "@/types/blog";
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export type ApiError = Error & { status?: number };
 
-type ApiPost = {
-  id: number;
-  title: string;
-  body: string;
-  category_id: number;
-  category: Category | null;
-  author_id: number;
-  author: Author | null;
-  cover_image: string;
-  created_at: string;
-};
-
-type ApiPostsPage = {
-  items: ApiPost[];
-  total: number;
-  page: number;
-  page_size: number;
-  total_pages: number;
-};
-
-function mapApiPost(item: ApiPost): Post {
+export function mapApiPost(item: ApiPost): Post {
   return {
     id: item.id,
     title: item.title,
@@ -43,6 +30,46 @@ function mapApiPost(item: ApiPost): Post {
   };
 }
 
+async function buildApiError(
+  res: Response,
+  fallback: string
+): Promise<ApiError> {
+  const body = await res.json().catch(() => null);
+  const message = typeof body?.detail === "string" ? body.detail : fallback;
+  const err: ApiError = new Error(message);
+  err.status = res.status;
+  return err;
+}
+
+export async function login(input: LoginInput): Promise<User> {
+  const res = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw await buildApiError(res, "Login failed");
+  const data: { user: User } = await res.json();
+  return data.user;
+}
+
+export async function register(input: RegisterInput): Promise<User> {
+  const res = await fetch("/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw await buildApiError(res, "Registration failed");
+  const data: { user: User } = await res.json();
+  return data.user;
+}
+
+export async function logout(): Promise<void> {
+  const res = await fetch("/api/auth/logout", { method: "POST" });
+  if (!res.ok && res.status !== 204) {
+    throw await buildApiError(res, "Logout failed");
+  }
+}
+
 export async function fetchPosts(params: {
   q?: string;
   category?: string;
@@ -52,7 +79,6 @@ export async function fetchPosts(params: {
   signal?: AbortSignal;
 }): Promise<PostsListResult> {
   const search = new URLSearchParams();
-
   if (params.q) search.set("q", params.q);
   if (params.category && params.category !== "all") {
     search.set("category_id", params.category);
@@ -63,17 +89,14 @@ export async function fetchPosts(params: {
   if (params.page) search.set("page", String(params.page));
   if (params.pageSize) search.set("page_size", String(params.pageSize));
 
-  const res = await fetch(`${API_BASE_URL}/posts?${search.toString()}`, {
+  const res = await fetch(`/api/posts?${search.toString()}`, {
     signal: params.signal,
     cache: "no-store",
   });
-
   if (!res.ok) {
-    throw new Error(`Failed to fetch posts (${res.status})`);
+    throw await buildApiError(res, `Failed to fetch posts (${res.status})`);
   }
-
   const data: ApiPostsPage = await res.json();
-
   return {
     posts: data.items.map(mapApiPost),
     total: data.total,
@@ -84,12 +107,9 @@ export async function fetchPosts(params: {
 }
 
 export async function fetchAuthors(signal?: AbortSignal): Promise<Author[]> {
-  const res = await fetch(`${API_BASE_URL}/authors`, {
-    signal,
-    cache: "no-store",
-  });
+  const res = await fetch("/api/authors", { signal, cache: "no-store" });
   if (!res.ok) {
-    throw new Error(`Failed to fetch authors (${res.status})`);
+    throw await buildApiError(res, `Failed to fetch authors (${res.status})`);
   }
   const data: { authors: Author[] } = await res.json();
   return data.authors;
@@ -98,12 +118,12 @@ export async function fetchAuthors(signal?: AbortSignal): Promise<Author[]> {
 export async function fetchCategories(
   signal?: AbortSignal
 ): Promise<Category[]> {
-  const res = await fetch(`${API_BASE_URL}/categories`, {
-    signal,
-    cache: "no-store",
-  });
+  const res = await fetch("/api/categories", { signal, cache: "no-store" });
   if (!res.ok) {
-    throw new Error(`Failed to fetch categories (${res.status})`);
+    throw await buildApiError(
+      res,
+      `Failed to fetch categories (${res.status})`
+    );
   }
   const data: { categories: Category[] } = await res.json();
   return data.categories;
@@ -113,37 +133,78 @@ export async function fetchPostById(
   id: string,
   signal?: AbortSignal
 ): Promise<Post> {
-  const res = await fetch(`${API_BASE_URL}/posts/${encodeURIComponent(id)}`, {
+  const res = await fetch(`/api/posts/${encodeURIComponent(id)}`, {
     signal,
     cache: "no-store",
   });
-
   if (!res.ok) {
-    const err = new Error("Post not found") as Error & { status?: number };
-    err.status = res.status;
-    throw err;
+    throw await buildApiError(res, "Post not found");
   }
-
   const rawPost: ApiPost = await res.json();
   return mapApiPost(rawPost);
 }
 
 export async function createPost(input: CreatePostInput): Promise<Post> {
-  const res = await fetch(`${API_BASE_URL}/posts`, {
+  const res = await fetch("/api/posts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
+  if (!res.ok) throw await buildApiError(res, "Failed to create post");
+  return mapApiPost((await res.json()) as ApiPost);
+}
 
-  if (!res.ok) {
-    const errorBody = await res.json().catch(() => null);
-    const message =
-      typeof errorBody?.detail === "string"
-        ? errorBody.detail
-        : `Failed to create post (${res.status})`;
-    throw new Error(message);
+export async function updatePost(
+  id: number,
+  input: UpdatePostInput
+): Promise<Post> {
+  const res = await fetch(`/api/posts/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw await buildApiError(res, "Failed to update post");
+  return mapApiPost((await res.json()) as ApiPost);
+}
+
+export async function deletePost(id: number): Promise<void> {
+  const res = await fetch(`/api/posts/${id}`, { method: "DELETE" });
+  if (!res.ok && res.status !== 204) {
+    throw await buildApiError(res, "Failed to delete post");
   }
+}
 
-  const created: ApiPost = await res.json();
-  return mapApiPost(created);
+export async function fetchUsers(params?: {
+  status?: UserStatus | "all";
+  role?: UserRole | "all";
+}): Promise<User[]> {
+  const search = new URLSearchParams();
+  if (params?.status && params.status !== "all") {
+    search.set("status", params.status);
+  }
+  if (params?.role && params.role !== "all") {
+    search.set("role", params.role);
+  }
+  const qs = search.toString();
+  const res = await fetch(qs ? `/api/users?${qs}` : "/api/users", {
+    cache: "no-store",
+  });
+  if (!res.ok) throw await buildApiError(res, "Failed to fetch users");
+  const data: { users: User[] } = await res.json();
+  return data.users;
+}
+
+export async function updateUserStatus(
+  userId: number,
+  status: "approved" | "rejected"
+): Promise<User> {
+  const res = await fetch(`/api/users/${userId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) {
+    throw await buildApiError(res, "Failed to update user status");
+  }
+  return (await res.json()) as User;
 }
