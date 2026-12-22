@@ -8,9 +8,15 @@ type PostDetailPageProps = {
 };
 
 async function PostDetailContent({ params }: PostDetailPageProps) {
-  await requireApprovedPage();
+  const user = await requireApprovedPage();
   const { id } = await params;
-  return <PostDetail id={id} />;
+  return (
+    <PostDetail
+      id={id}
+      currentUserId={user.id}
+      currentUserRole={user.role}
+    />
+  );
 }
 
 export default function PostDetailPage({ params }: PostDetailPageProps) {

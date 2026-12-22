@@ -23,7 +23,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <Suspense fallback={<Navbar user={null} />}>
+        <Suspense fallback={<header className="h-16" />}>
           <NavbarLoader />
         </Suspense>
         <main className="appMain">{children}</main>

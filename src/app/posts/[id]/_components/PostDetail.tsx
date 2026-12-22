@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Post } from "@/types/blog";
+import { useRouter } from "next/navigation";
+import { Category, Post, UserRole } from "@/types/blog";
 import { formatPostDate, getInitials } from "@/lib/format";
-import { fetchPostById } from "@/lib/api";
+import { fetchCategories, fetchPostById } from "@/lib/api";
+import { EditPostModal } from "./EditPostModal";
 import styles from "./PostDetail.module.css";
 
 const AVATAR_CLASSES = [
@@ -15,8 +17,21 @@ const AVATAR_CLASSES = [
   styles.avatar3,
 ];
 
-export function PostDetail({ id }: { id: string }) {
+type PostDetailProps = {
+  id: string;
+  currentUserId: number;
+  currentUserRole: UserRole;
+};
+
+export function PostDetail({
+  id,
+  currentUserId,
+  currentUserRole,
+}: PostDetailProps) {
+  const router = useRouter();
   const [post, setPost] = useState<Post | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [notFound, setNotFound] = useState<boolean>(false);
 
@@ -54,6 +69,18 @@ export function PostDetail({ id }: { id: string }) {
     loadPost();
     return () => controller.abort();
   }, [id]);
+
+  const canEdit =
+    !!post && currentUserRole === "author" && currentUserId === post.authorId;
+
+  useEffect(() => {
+    if (!canEdit || categories.length > 0) return;
+    const controller = new AbortController();
+    fetchCategories(controller.signal)
+      .then(setCategories)
+      .catch(() => {});
+    return () => controller.abort();
+  }, [canEdit, categories.length]);
 
   if (loading) {
     return (
@@ -94,10 +121,37 @@ export function PostDetail({ id }: { id: string }) {
 
   return (
     <article className={styles.container}>
-      <Link href="/posts" className={styles.backLink}>
-        <span aria-hidden="true">←</span>
-        <span>Back to posts</span>
-      </Link>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "1rem",
+        }}
+      >
+        <Link href="/posts" className={styles.backLink}>
+          <span aria-hidden="true">←</span>
+          <span>Back to posts</span>
+        </Link>
+
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => setIsEditOpen(true)}
+            style={{
+              padding: "0.45rem 0.95rem",
+              borderRadius: "8px",
+              border: "1px solid #d1d5db",
+              background: "#fff",
+              color: "#111827",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Edit post
+          </button>
+        )}
+      </div>
 
       <div className={styles.heroImageBox}>
         <Image
@@ -126,6 +180,20 @@ export function PostDetail({ id }: { id: string }) {
       </div>
 
       <p className={styles.body}>{post.body}</p>
+
+      {canEdit && (
+        <EditPostModal
+          isOpen={isEditOpen}
+          post={post}
+          categories={categories}
+          onClose={() => setIsEditOpen(false)}
+          onUpdated={(updated) => setPost(updated)}
+          onDeleted={() => {
+            router.push("/posts");
+            router.refresh();
+          }}
+        />
+      )}
     </article>
   );
 }
